@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 // Security headers on every page. The Content Security Policy keeps the site out of other sites'
 // frames (clickjacking) and only runs scripts from this site; Next.js needs 'unsafe-inline' for its
@@ -70,4 +71,16 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  // These are only used at build time to upload source maps to Sentry.
+  // If SENTRY_AUTH_TOKEN is not set the upload is silently skipped — the build still succeeds.
+  org: process.env.SENTRY_ORG,
+  project: "coovi-storefront",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: true,
+  sourcemaps: {
+    // Delete .js.map files from the Docker image after uploading — source maps
+    // should not be served publicly. The Sentry dashboard will still have them.
+    deleteSourcemapsAfterUpload: true,
+  },
+});
