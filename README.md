@@ -84,4 +84,6 @@ The cart lives only in the browser. At checkout the storefront sends the custome
 
 ## Deployment
 
-Any Next.js host works. Run `pnpm build` and `pnpm start`, or deploy to [Vercel](https://vercel.com). Set the environment variables above in production. Product images are allowed from `res.cloudinary.com` (photos uploaded in the admin), `images.pexels.com`, `images.unsplash.com` and `picsum.photos` (see `next.config.ts`).
+The storefront supports both Vercel and the Lightsail Docker deployment. For Vercel, run `pnpm build` and `pnpm start` or configure the project in Vercel. For the VPS image, the Dockerfile passes `DOCKER_BUILD=true` and the `NEXT_PUBLIC_*` values as build arguments, then runs the Next.js standalone server on port 3000. `STOREFRONT_API_KEY` is provided at runtime; the public values are baked into the image at build time. Sentry source-map upload is configured through the Docker build and requires `SENTRY_AUTH_TOKEN` and `SENTRY_ORG`.
+
+Product images are allowed from `res.cloudinary.com` (photos uploaded in the admin), `images.pexels.com`, `images.unsplash.com` and `picsum.photos` (see `next.config.ts`).

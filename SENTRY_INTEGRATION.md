@@ -1,6 +1,8 @@
 # Sentry Integration Guide
 
-This document explains how to integrate Sentry for production error tracking while keeping customer data safe.
+This document describes the implemented Sentry integration for the production storefront. Customer data is sanitized before browser errors are sent.
+
+> **Current status:** Sentry is implemented in `master` (commit `7c4d180`) for browser, Node.js and Edge runtimes. The Docker build is wired to upload source maps when credentials are supplied. A credentialed upload and Docker smoke test remain pending; see the docs repository's pre-deployment checklist.
 
 ## How Error Tracking Works
 
@@ -27,134 +29,44 @@ This document explains how to integrate Sentry for production error tracking whi
 - ❌ API keys and tokens
 - ❌ Any field containing: `phone`, `email`, `password`, `address`, `customerName`, `secret`, `token`
 
-## Setup Instructions
+## Implemented Configuration
 
-### 1. Install Sentry SDK
+The integration is already present in `master`:
 
-```bash
-npm install @sentry/nextjs
-```
+- `sentry.client.config.ts` initializes browser reporting.
+- `sentry.server.config.ts` initializes Node.js server reporting.
+- `sentry.edge.config.ts` initializes Edge runtime reporting.
+- `instrumentation.ts` registers the server and Edge runtime configuration.
+- `next.config.ts` wraps the config with `withSentryConfig` and removes uploaded source maps from the image.
 
-### 2. Initialize Sentry
+Sentry is enabled only in production when `NEXT_PUBLIC_SENTRY_DSN` is set. The browser and server configurations use a 10% trace sample rate.
 
-Create `sentry.client.config.ts` in the root directory:
+## Environment Variables
 
-```typescript
-import * as Sentry from "@sentry/nextjs";
-
-Sentry.init({
-  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
-  
-  // Set tracesSampleRate to 1.0 to capture 100% of transactions for performance monitoring.
-  // Reduce in production to save quota
-  tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
-  
-  // Set profilesSampleRate to 1.0 to profile every transaction.
-  // Adjust or remove in production
-  profilesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
-  
-  // Only send errors in production
-  enabled: process.env.NODE_ENV === 'production',
-  
-  // Environment
-  environment: process.env.NODE_ENV,
-  
-  // Filter out browser extension errors
-  ignoreErrors: [
-    'ResizeObserver loop limit exceeded',
-    'Non-Error promise rejection captured',
-  ],
-  
-  // Before sending, ensure no PII
-  beforeSend(event) {
-    // Remove query strings from URLs that might contain sensitive data
-    if (event.request?.url) {
-      const url = new URL(event.request.url);
-      url.search = ''; // Remove query params
-      event.request.url = url.toString();
-    }
-    
-    // Remove cookies
-    if (event.request?.cookies) {
-      delete event.request.cookies;
-    }
-    
-    return event;
-  },
-});
-```
-
-Create `sentry.server.config.ts` in the root directory:
-
-```typescript
-import * as Sentry from "@sentry/nextjs";
-
-Sentry.init({
-  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
-  tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
-  enabled: process.env.NODE_ENV === 'production',
-  environment: process.env.NODE_ENV,
-});
-```
-
-### 3. Configure Environment Variables
-
-Add to `.env.local`:
+Set `NEXT_PUBLIC_SENTRY_DSN` as a build-time value. For the Docker/VPS build, also provide:
 
 ```env
 NEXT_PUBLIC_SENTRY_DSN=https://your-sentry-dsn@sentry.io/your-project-id
+SENTRY_ORG=your-org-slug
+SENTRY_AUTH_TOKEN=your-build-token
 ```
 
-Add to `.env.production`:
+`SENTRY_AUTH_TOKEN` is passed to Docker BuildKit as a secret and is not stored in the image. The GitHub Actions workflow supplies the Sentry build arguments and secret. The runtime `.env.production` file does not need the DSN because it is baked into the bundle at build time.
 
-```env
-NEXT_PUBLIC_SENTRY_DSN=https://your-sentry-dsn@sentry.io/your-project-id
-```
+## Source Maps
 
-### 4. Update next.config.js
+The Docker build runs `pnpm build` through `withSentryConfig`. When the Sentry credentials are present, source maps are uploaded during the build and deleted from the image afterward. A credentialed build still needs to be run before launch to verify the upload against the production Sentry project.
 
-```javascript
-const { withSentryConfig } = require('@sentry/nextjs');
-
-const nextConfig = {
-  // ... your existing config
-};
-
-module.exports = withSentryConfig(
-  nextConfig,
-  {
-    // Sentry webpack plugin options
-    silent: true,
-    org: "your-org-name",
-    project: "coovi-storefront",
-  },
-  {
-    // Upload source maps in production only
-    widenClientFileUpload: true,
-    transpileClientSDK: true,
-    tunnelRoute: "/monitoring",
-    hideSourceMaps: true,
-    disableLogger: true,
-  }
-);
-```
-
-### 5. Test in Development
+## Local Verification
 
 ```bash
-npm run dev
+pnpm lint
+pnpm typecheck
+pnpm test
+DOCKER_BUILD=true pnpm build
 ```
 
-Trigger an error (e.g., disconnect internet and try to load products). Check browser console for `[AppError]` logs.
-
-### 6. Deploy to Production
-
-```bash
-npm run build
-npm start
-```
-
-Errors will be sent to Sentry automatically.
+The Docker image build and container smoke test require Docker and are tracked in the pre-deployment checklist.
 
 ## Tracing Errors with Correlation ID
 
