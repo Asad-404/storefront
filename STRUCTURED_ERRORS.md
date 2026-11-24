@@ -12,8 +12,8 @@ The structured error handling system provides:
 - **User-friendly error messages**
 - **Automatic error logging with PII protection**
 - **Type-safe error handling**
-- **Sentry integration ready** with automatic sanitization
-- **Full coverage** across all pages and components
+- **Sentry runtime configuration is implemented**; credentialed source-map upload and production event delivery still require verification
+- **Error handling adoption is not test coverage**; tests cover selected helpers, components and routes, not every page/component
 
 ## Error Types
 
@@ -364,8 +364,8 @@ See `SENTRY_INTEGRATION.md` for complete setup instructions.
 - Context sanitization for all logging
 
 ✅ **Testing:**
-- 171 tests passing
-- All error scenarios covered
+- Selected helpers, components and routes have adjacent Vitest tests; see `README.md` for the coverage scope.
+- Run `pnpm test` for the current result; this document does not establish coverage of every error scenario.
 
 ## Benefits
 
