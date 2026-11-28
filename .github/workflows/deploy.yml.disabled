@@ -36,7 +36,7 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/asad-404/coovi-storefront:latest
+          tags: ghcr.io/coovi-ecommerce/coovi-storefront:latest
           # NEXT_PUBLIC_* variables are baked into the JS bundle at build time.
           # They must be GitHub secrets, not server-side env vars.
           build-args: |
@@ -48,8 +48,8 @@ jobs:
             SENTRY_ORG=${{ secrets.SENTRY_ORG }}
           secrets: |
             "sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}"
-          cache-from: type=registry,ref=ghcr.io/asad-404/coovi-storefront:buildcache
-          cache-to:   type=registry,ref=ghcr.io/asad-404/coovi-storefront:buildcache,mode=max
+          cache-from: type=registry,ref=ghcr.io/coovi-ecommerce/coovi-storefront:buildcache
+          cache-to:   type=registry,ref=ghcr.io/coovi-ecommerce/coovi-storefront:buildcache,mode=max
 
       - name: Deploy to Lightsail
         uses: appleboy/ssh-action@v1

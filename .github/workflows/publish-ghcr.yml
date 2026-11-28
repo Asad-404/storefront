@@ -14,7 +14,7 @@ permissions:
   packages: write
 
 env:
-  IMAGE: ghcr.io/asad-404/coovi-storefront
+  IMAGE: ghcr.io/coovi-ecommerce/coovi-storefront
 
 jobs:
   publish:
